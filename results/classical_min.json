@@ -1,0 +1,152 @@
+[
+ {
+  "set": "abalone",
+  "n": 9,
+  "minimal_fds": 137,
+  "classical_min": 11,
+  "schemata": 81,
+  "bcnf": 95,
+  "greedy": 92,
+  "repair": 8
+ },
+ {
+  "set": "breast(null)",
+  "n": 11,
+  "minimal_fds": 46,
+  "classical_min": 3,
+  "schemata": 43,
+  "bcnf": 38,
+  "greedy": 37,
+  "repair": 3
+ },
+ {
+  "set": "bridges(null)",
+  "n": 13,
+  "minimal_fds": 142,
+  "classical_min": 28,
+  "schemata": 108,
+  "bcnf": 103,
+  "greedy": 99,
+  "repair": 11
+ },
+ {
+  "set": "echo(null)",
+  "n": 12,
+  "minimal_fds": 526,
+  "classical_min": 29,
+  "schemata": 259,
+  "bcnf": 463,
+  "greedy": 392,
+  "repair": 11
+ },
+ {
+  "set": "adult",
+  "n": 15,
+  "minimal_fds": 78,
+  "classical_min": 0,
+  "schemata": 78,
+  "bcnf": 68,
+  "greedy": 67,
+  "repair": 0
+ },
+ {
+  "set": "letter(non-dup)",
+  "n": 17,
+  "minimal_fds": 61,
+  "classical_min": 0,
+  "schemata": 62,
+  "bcnf": 60,
+  "greedy": 60,
+  "repair": 0
+ },
+ {
+  "set": "ncvoter(null)",
+  "n": 18,
+  "minimal_fds": 757,
+  "classical_min": 88,
+  "schemata": 395,
+  "bcnf": 704,
+  "greedy": 668,
+  "repair": 48
+ },
+ {
+  "set": "china_weather(null)",
+  "n": 18,
+  "minimal_fds": 918,
+  "classical_min": 192,
+  "schemata": 645,
+  "bcnf": 869,
+  "greedy": 858,
+  "repair": 84
+ },
+ {
+  "set": "tpch-lineitem",
+  "n": 16,
+  "minimal_fds": 3687,
+  "classical_min": 145,
+  "schemata": 2088,
+  "bcnf": 3487,
+  "greedy": 3375,
+  "repair": 69
+ },
+ {
+  "set": "uniprot(null)",
+  "n": 29,
+  "minimal_fds": 3702,
+  "classical_min": 342,
+  "schemata": 3253,
+  "bcnf": 3552,
+  "greedy": 3526,
+  "repair": 136
+ },
+ {
+  "set": "hepatitis(null)",
+  "n": 20,
+  "minimal_fds": 8250,
+  "classical_min": 2007,
+  "schemata": 3752,
+  "bcnf": 8211,
+  "greedy": 7995,
+  "repair": 992
+ },
+ {
+  "set": "doc-food+c1",
+  "n": 17,
+  "minimal_fds": 27,
+  "classical_min": 1,
+  "schemata": 27,
+  "bcnf": 4,
+  "greedy": 4,
+  "repair": 1
+ },
+ {
+  "set": "doc-uk",
+  "n": 16,
+  "minimal_fds": 19,
+  "classical_min": 1,
+  "schemata": 19,
+  "bcnf": 2,
+  "greedy": 1,
+  "repair": 1
+ },
+ {
+  "set": "doc-hospital",
+  "n": 19,
+  "minimal_fds": 26,
+  "classical_min": 1,
+  "schemata": 26,
+  "bcnf": 4,
+  "greedy": 1,
+  "repair": 1
+ },
+ {
+  "set": "doc-tpcds",
+  "n": 95,
+  "minimal_fds": 373,
+  "classical_min": 7,
+  "schemata": 364,
+  "bcnf": 180,
+  "greedy": 51,
+  "repair": 2
+ }
+]

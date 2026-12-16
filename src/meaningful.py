@@ -283,7 +283,8 @@ DATA = {"food+c1": "food", "uk": "pricepaid", "hospital": "hospital", "tpcds": "
 
 def tex_documented():
     """the paper's table of documented FDs (the records kept by documented.py, |R|, |Sigma_a|, nu, losses of
-    iCONF, classical 3NF synthesis, classical and greedy BCNF decomposition, Repair and Drop; the least loss in
+    iCONF, classical 3NF synthesis, classical and greedy BCNF decomposition, the minimum over all lossless BCNF
+    decompositions (the number of obstructions, classical_min.py), Repair and Drop; the least loss in
     \\best, ours only where Repair or Drop attains it); dagger: unsound; results/table_documented.tex"""
     def cell(d):
         return "{:,}".format(d["loss"]) + ("" if d["sound"] is not False else r"$^{\dagger}$")
@@ -291,17 +292,18 @@ def tex_documented():
         f = os.path.join(ROOT, "results", "documented_%s.json" % DATA.get(name, ""))
         return "{:,}".format(json.load(open(f, encoding="utf-8"))["kept"]) if os.path.isfile(f) else "--"
     from paper_tables import mark_best
-    out = [r"\begin{tabular}{lrrrrrrrrrr}", r"\toprule",
-           r" &  &  &  &  & \multicolumn{2}{c}{3NF} & \multicolumn{2}{c}{BCNF} &  & \\",
-           r"\cmidrule(lr){6-7}\cmidrule(lr){8-9}",
-           r"Data set & records & $|R|$ & $|\Da|$ & $\nu$ & iConf & classical & classical & greedy & \repair & \drop\\",
+    out = [r"\begin{tabular}{lrrrrrrrrrrr}", r"\toprule",
+           r" &  &  &  &  & \multicolumn{2}{c}{3NF} & \multicolumn{3}{c}{BCNF} &  & \\",
+           r"\cmidrule(lr){6-7}\cmidrule(lr){8-10}",
+           r"Data set & records & $|R|$ & $|\Da|$ & $\nu$ & iConf & classical & classical & greedy & min & \repair & \drop\\",
            r"\midrule"]
     for name, label in PAPER:
         r = json.loads(open(os.path.join(ROOT, "results", "meaningful_%s.jsonl" % name), encoding="utf-8").readline())
         D = r["designs"]
         cells = [label, records(name), str(r["n"]), "{:,}".format(r["minimal_fds"]), "{:,}".format(r["nu"])] \
-            + [cell(D[a]) for a in ("iconf", "3nf-classical", "bcnf-classical", "bcnf-greedy", "repair", "drop")]
-        out.append(" & ".join(mark_best(cells, range(4, 11), ours=(9, 10))) + r"\\")   # the least loss
+            + [cell(D[a]) for a in ("iconf", "3nf-classical", "bcnf-classical", "bcnf-greedy")] \
+            + [str(r["obstructions"])] + [cell(D[a]) for a in ("repair", "drop")]
+        out.append(" & ".join(mark_best(cells, [4, 5, 6, 7, 8, 10, 11], ours=(10, 11))) + r"\\")   # the least loss
     out += [r"\bottomrule", r"\end{tabular}"]
     t = "\n".join(out)
     open(os.path.join(ROOT, "results", "table_documented.tex"), "w", encoding="utf-8", newline="\n").write(t + "\n")

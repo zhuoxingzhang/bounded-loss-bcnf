@@ -9,8 +9,9 @@ Code, FD sets and experiment records of the paper "Boyce-Codd Normal Form with B
 Python 3.14. The algorithms use the standard library only. `fdlib.py` compiles the closures of `src/closure.c` with
 gcc at its first import and otherwise runs them in Python (also on Windows, above 64 attributes, or with
 `FDLIB_PYTHON=1`). The database experiments need PostgreSQL 18 with `btree_gist` and `pg_prewarm`, psycopg2 and
-NumPy, and MySQL 8 with pymysql for staging the source tables. `pgdb.py` reads `PGHOST`, `PGPORT` and `PGDATABASE`;
-`e3load.py` reads `MYSQL_SOCKET`, `HPI_CSV_DIR` and `ICONF_DB`.
+NumPy. `pgdb.py` reads `PGHOST`, `PGPORT` and `PGDATABASE`. MySQL 8 with pymysql
+stages the source tables from the original files (`e3load.py`). The experiment with assertions needs
+Oracle AI Database 26ai Free and its `sqlplus` (`ORA` and `ORA_WORK`, see `e3ora.py`).
 
 ## Layout
 
@@ -32,11 +33,15 @@ Every script states its purpose and options in its docstring and runs from the r
 | `drop.py`, `ascend.py`, `repair.py`, `hit.py` | the algorithms Drop, Ascend, Repair and Hit |
 | `iconf.py`, `gbcnf.py`, `hybrid.py` | competitors: iConf and the classical 3NF synthesis DecompAlg4, the greedy BCNF decomposition, Opt and Hybrid of Wei and Link |
 | `experiments.py`, `meaningful.py` | E1 and E2 on the discovered and on the meaningful FD sets |
+| `classical_min.py` | the minimum loss over all lossless decompositions into BCNF, with an exhaustive check on small schemata (`--check`) |
+| `complete.py` | further keys for the designs of Repair at the same loss, and their effect on the integrity risk |
 | `documented.py` | the data of the meaningful FD sets for E3 and E4 |
 | `e3load.py`, `pgload.py`, `e3pg.py`, `e3_report.py` | E3: source tables in MySQL and PostgreSQL, insertion times, summary |
+| `e3ora.py` | insertion times in Oracle with the assertions of 3NF synthesis enabled and disabled |
 | `e4.py`, `weighted.py`, `drift.py` | E4: integrity risk, violation weights, drift |
 | `stored_risk.py`, `independence.py` | the risk on the stored tables, the independence of the designs, the parts of the FD sets |
 | `queries.py` | the queries that reconstruct records from the tables of a design |
+| `workload.py` | the query workload on TPC-DS |
 | `teaser_pg.py`, `teaser_risk.py` | the running example of the introduction |
 | `test_examples.py`, `validate_fdlib.py`, `minloss_bruteforce.py` | the examples of the paper, and random instances against brute force |
 | `closure_check.py`, `iconf_check.py`, `decomp4_check.py` | C against Python closures, the ports against the Java originals |
@@ -54,16 +59,17 @@ The experiments E1 to E4 of the records answer the research questions RQ1 to RQ4
 | paper | records of | written by | in `results/` |
 |---|---|---|---|
 | Fig. 1 | `teaser_pg.py`, `teaser_risk.py` | `paper_tables.py` | `fig_teaser.tex` |
-| Tab. 2 | `experiments.py`, `meaningful.py`, `gbcnf.py`, `hybrid.py`, `hit.py` | `paper_tables.py` | `table_e12.tex` |
+| Tab. 4 | `experiments.py`, `meaningful.py`, `gbcnf.py`, `classical_min.py`, `hybrid.py`, `hit.py` | `paper_tables.py` | `table_e12.tex` |
 | Fig. 2 | `e3pg.py`, `e4.py` | `paper_figures.py` | `fig_results.tex` |
-| Tab. 3 | `e3pg.py --fks`, `queries.py`, `e4.py`, `stored_risk.py` | `paper_tables.py` | `table_summary.tex` |
-| Tab. 5 | `experiments.py` | `ablation.py --tex` | `table_ablation.tex` |
-| Tab. 6 | `experiments.py`, `independence.py` | `embedded_loss.py --tex` | `table_embedded.tex` |
-| Tab. 7 | `e3pg.py`, `e4.py` | `paper_tables.py` | `table_e3.tex` |
-| Tab. 8 | `weighted.py`, `drift.py` | `paper_tables.py` | `table_weighted.tex` |
-| Tab. 9 | `meaningful.py`, `documented.py` | `meaningful.py --tex` | `table_documented.tex` |
-| Tab. 10 | `e3pg.py`, `e3pg.py --fks`, `queries.py` | `paper_tables.py` | `table_ops.tex` |
-| Tab. 11 | `stored_risk.py` | `paper_tables.py` | `table_stored.tex` |
+| Tab. 5 | `e3ora.py`, `workload.py` | `paper_tables.py` | `table_oracle.tex`, `table_workload.tex` |
+| Tab. 6 | `e3pg.py --fks`, `queries.py`, `e4.py`, `stored_risk.py` | `paper_tables.py` | `table_summary.tex` |
+| Tab. 8 | `experiments.py` | `ablation.py --tex` | `table_ablation.tex` |
+| Tab. 9 | `experiments.py`, `independence.py` | `embedded_loss.py --tex` | `table_embedded.tex` |
+| Tab. 10 | `e3pg.py`, `e4.py` | `paper_tables.py` | `table_e3.tex` |
+| Tab. 11 | `weighted.py`, `drift.py` | `paper_tables.py` | `table_weighted.tex` |
+| Tab. 12 | `meaningful.py`, `documented.py` | `meaningful.py --tex` | `table_documented.tex` |
+| Tab. 13 | `e3pg.py`, `e3pg.py --fks`, `queries.py` | `paper_tables.py` | `table_ops.tex` |
+| Tab. 14 | `stored_risk.py` | `paper_tables.py` | `table_stored.tex` |
 | Fig. 3 | `experiments.py`, `e3pg.py` | `paper_figures.py` | `fig_tradeoff.tex` |
 
 ## Reproducing
@@ -84,6 +90,10 @@ python src/stored_risk.py abalone                    # the risk on the stored ta
 python src/independence.py                           # independence and parts
 python src/e3pg.py --modes keys,3nf,bcnf,gbcnf,repair,drop --fks abalone   # foreign keys
 python src/queries.py abalone                        # queries
+python src/e3ora.py abalone                          # insertions in Oracle
+python src/workload.py                               # query workload on TPC-DS
+python src/classical_min.py                          # minimum loss of the classical BCNF decompositions
+python src/complete.py && python src/complete.py --risk   # key completion
 bash e8/run_validation.sh                            # machine checks
 python src/paper_tables.py && python src/paper_figures.py
 ```
@@ -188,6 +198,43 @@ each, where half of the inserted customers move to an existing address. `concurr
 exclusion constraint rejects the second of two concurrent conflicting insertions under every isolation level, while
 a trigger admits both under `READ COMMITTED` and `REPEATABLE READ`. `conc.py` (`run_conc.sh`) measures throughput
 with up to 32 concurrent clients; the paper does not report it.
+
+### Insertions in Oracle
+
+`e3ora.py` runs on Oracle AI Database 26ai Free (23.26.4, two CPU threads, 2 GB of memory, no archiving, three redo logs
+of 4 GB) with the designs, the data and the synthetic records of E3. The 3NF synthesis has one assertion per non-key FD,
+
+```sql
+CREATE ASSERTION ... CHECK (NOT EXISTS (SELECT 'v' FROM t a, t b WHERE a.X = b.X AND a.A <> b.A))
+```
+
+once enabled and once disabled; both runs have the same tables, data and unique constraints, and an index on the
+left-hand side of every assertion. Columns are `NOT NULL`, as the joins of an assertion require, so missing values are
+stored as a marker. The 10,000 records are inserted in ten transactions of 1,000 records, commits included, after a
+warm-up batch that is rolled back, a log switch and a checkpoint; the modes alternate over five repetitions on rebuilt
+tables. The modes `3nf-a1` and `3nf-d1` insert all records in one transaction (two repetitions): every statement checks an
+assertion against all changes of its transaction so far, so the cost per record can grow with the transaction. The records
+`e3ora_<set>.jsonl` also hold the CPU times and the result of a violating insertion, which the enabled assertions must
+reject. On adult and letter, iConf has no critical schemata and thus no assertion to measure. On weather, the 407 tables
+of iConf outgrow the 12 GB of user data that the Free edition allows (ORA-12954).
+
+The 94 tables of iConf on TPC-DS hold 55 million rows, more than the memory of the instance. TPC-DS therefore runs with
+`--warmups 20`: the warm-up batch runs in 20 transactions, so that the instance extends its undo segments before the
+measurement, and a checkpoint follows. The records hold the remaining waits of every run (`waits`), mostly for free
+buffers.
+
+### Query workload
+
+`workload.py` writes eleven queries over the universal relation of TPC-DS: two selective lookups, the eight templates of
+TPC-DS that read store_sales with its three dimensions only (up to near duplicates) and an export of a month. For every
+design, it replaces the universal relation by the join of the fewest tables that hold the attributes of the query, where
+every table is joined on a declared key, and it compares the results of all designs. The designs are the universal
+relation, iConf (94 schemata) and Repair (8), each with the unique constraints of its keys and no other index. PostgreSQL
+runs without parallel workers and searches all join orders (`join_collapse_limit = from_collapse_limit = 20`, `geqo = off`),
+since its default limit of eight tables misses the good plans of the larger joins of iConf. The queries are prepared
+statements, so the times exclude planning. Times are means of five repetitions after a warm-up, for the lookups of 1,000
+random parameters each. `results/workload_tpcds.jsonl` also holds the planning times and one run under the default settings
+(`default`, null after 60 seconds), and `results/workload_tpcds_plans.json` the rewritten queries with their execution plans.
 
 ### E4: integrity risk, violation weights and drift
 

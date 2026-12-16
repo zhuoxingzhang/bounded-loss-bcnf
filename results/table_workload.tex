@@ -1,0 +1,19 @@
+\begin{tabular}{llrrrrr}
+\toprule
+(b) &  &  & \multicolumn{2}{c}{tables} & \multicolumn{2}{c}{time (ms)}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Query & returns & rows & iC & \repair & iC & \repair\\
+\midrule
+Receipt & items of a ticket & 12 & 6 & 2 & 0.094 & \best{0.032}\\
+Revision & price of an item at a date & 1 & 3 & 2 & \best{0.015} & 0.017\\
+Q28 & averages of prices & 1 & 4 & 1 & 10,550 & \best{835}\\
+Q3 & sales per brand & 89 & 9 & 4 & \best{218} & 223\\
+Q42 & sales per category & 10 & 9 & 4 & 72 & \best{54}\\
+Q43 & sales per store and weekday & 6 & 9 & 5 & 396 & \best{369}\\
+Q53 & sales per manufacturer & 100 & 10 & 4 & 665 & \best{278}\\
+Q65 & items with low revenue & 100 & 12 & 6 & 1,224 & \best{794}\\
+Q89 & sales per class & 100 & 13 & 6 & 552 & \best{323}\\
+Q98 & revenue per item & 2,509 & 8 & 5 & 255 & \best{180}\\
+Export & sales of a month & 91,029 & 15 & 6 & 1,190 & \best{161}\\
+\bottomrule
+\end{tabular}

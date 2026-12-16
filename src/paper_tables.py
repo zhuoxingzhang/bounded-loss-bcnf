@@ -162,8 +162,9 @@ def hybrid_cell(h):
         ("" if h.get("hybrid_sound") in (True, None) else r"$^{\dagger}$")
 
 def table_e12(rows, compact=True, records=None):
-    """E1 and E2 in one full-width table: sizes, critical schemata of iCONF, the losses of the key-only design (nu),
-    the obstruction design and the seven key designs, the certified lower bounds of Drop and of Hit, the numbers of
+    """E1 and E2 in one full-width table: sizes, critical schemata of iCONF, the losses of the key-only design (nu)
+    and the seven other key designs, the minimum loss over all lossless BCNF decompositions (the number of
+    obstructions, classical_min.py), the certified lower bounds of Drop and of Hit, the numbers of
     schemata of iCONF and Repair, running times;
     compact leaves out the FD sets without a non-key FD (loss zero for every design) and those that exceeded the
     budget, which the text states in one sentence each; records maps FD set names to the numbers of records of
@@ -180,9 +181,9 @@ def table_e12(rows, compact=True, records=None):
     # lower bounds, two for the schemata and two for the times
     out.append(" & ".join([""] * (5 + o) + [r"\multicolumn{9}{c}{dependency loss}", r"\multicolumn{2}{c}{bound}", r"\multicolumn{2}{c}{schemata}", r"\multicolumn{2}{c}{time (s)}"]) + r"\\")
     out.append(r"\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}" % (6 + o, 14 + o, 15 + o, 16 + o, 17 + o, 18 + o, 19 + o, 20 + o))
-    out.append(" & ".join([""] * (7 + o) + [r"\multicolumn{2}{c}{3NF}", r"\multicolumn{2}{c}{BCNF}"] + [""] * 9) + r"\\")
-    out.append(r"\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}" % (8 + o, 9 + o, 10 + o, 11 + o))
-    out.append(r"Data set & " + ("records & " if o else "") + r"$|R|$ & $|\Da|$ & keys & crit. & $\nu$ & $|\mathcal{O}|$ & iConf & classical & classical & greedy & Hybrid & \repair & \drop & \drop & \hit"
+    out.append(" & ".join([""] * (6 + o) + [r"\multicolumn{2}{c}{3NF}", r"\multicolumn{3}{c}{BCNF}"] + [""] * 9) + r"\\")
+    out.append(r"\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}" % (7 + o, 8 + o, 9 + o, 11 + o))
+    out.append(r"Data set & " + ("records & " if o else "") + r"$|R|$ & $|\Da|$ & keys & crit. & $\nu$ & iConf & classical & classical & greedy & min & Hybrid & \repair & \drop & \drop & \hit"
                r" & 3NF & \repair & \repair & \drop\\")
     out.append(r"\midrule")
     for r in rows:
@@ -207,12 +208,12 @@ def table_e12(rows, compact=True, records=None):
         rec = [] if not o else [num(records[r["name"]]) if records.get(r["name"]) else "--"]
         cells = [tex_name(r["name"])] + rec + [
             "%d" % r["n"], num(r["minimal_fds"]), num(r["keys"]),
-            num(len(r.get("3nf_critical") or [])), num(r["nu"]), "--" if ob is None else num(ob), num(r["3nf_loss"]), num(r.get("3nfc_loss")),
-            bcnf, gcell, hybrid_cell(hyb.get(r["name"])), repair_cell(r), drop_cell(r), bound_cell(r), hit_cell(r), num(r.get("3nf_schemata")), num(r.get("repair_schemata")),
+            num(len(r.get("3nf_critical") or [])), num(r["nu"]), num(r["3nf_loss"]), num(r.get("3nfc_loss")),
+            bcnf, gcell, "--" if ob is None else num(ob), hybrid_cell(hyb.get(r["name"])), repair_cell(r), drop_cell(r), bound_cell(r), hit_cell(r), num(r.get("3nf_schemata")), num(r.get("repair_schemata")),
             secs(r.get("time_repair")), secs(r.get("time_drop"))]
         # the least loss among the eight key designs (nu, iConf, classical 3NF, classical and greedy BCNF, Hybrid,
-        # Repair, Drop; not the obstruction design inside Repair)
-        cells = mark_best(cells, [5 + o] + list(range(7 + o, 14 + o)), ours=(12 + o, 13 + o))
+        # Repair, Drop; not the minimum over the BCNF decompositions)
+        cells = mark_best(cells, list(range(5 + o, 10 + o)) + list(range(11 + o, 14 + o)), ours=(12 + o, 13 + o))
         out.append(" & ".join(cells) + r"\\")
     out.append(r"\bottomrule")
     out.append(r"\end{tabular}")
@@ -504,7 +505,7 @@ SUMMARY_MODES = [("3nf", "iC"), ("repair", r"\repair")]
 def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
     """per data set, the keys of iConf (iC) against Repair: the loss, the mean seconds for inserting `size` records
     with foreign keys (e3pg.py --fks), the mean milliseconds of Q_point (queries.py), the integrity risk on the
-    universal relation (e4.py), below 0.1 per cent as in Fig. 2b, and the harmful updates that Repair misses on the
+    universal relation (e4.py), below 0.1 per cent as in the figure of the integrity risk, and the harmful updates that Repair misses on the
     stored tables, split as in table_stored (stored_risk.py)"""
     import statistics
 
@@ -536,6 +537,50 @@ def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
         out.append("%s & %s\\\\" % (e3_label(name), " & ".join(cells)))
     out += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(out)
+
+def table_oracle():
+    """the insertion times in Oracle (e3ora.py): 3NF synthesis with its assertions enabled and disabled, and Repair, on the sets
+    with meaningful FDs"""
+    out = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
+           r"(a) & \multicolumn{2}{c}{schemata} &  & \multicolumn{3}{c}{time (s)}\\", r"\cmidrule(lr){2-3}\cmidrule(lr){5-7}",
+           r"Data set & iC & \repair & assertions & iC on & iC off & \repair\\", r"\midrule"]
+    for name in ORACLE:
+        f = os.path.join(ROOT, "results", "e3ora_%s.jsonl" % name)
+        r = {x["mode"]: x for x in (json.loads(l) for l in open(f, encoding="utf-8") if l.strip())}
+        t = [r[m]["mean"] for m in ("3nf-a", "3nf-d", "repair")]
+        cells = [num(r["3nf-a"]["tables"]), num(r["repair"]["tables"]), num(r["3nf-a"]["assertions"])]
+        cells += ["%.2f" % x if x < 10 else "%.1f" % x if x < 100 else num(round(x)) for x in t]
+        cells[-1] = r"\best{%s}" % cells[-1] if t[2] <= min(t) else cells[-1]
+        out.append("%s & %s\\\\" % (e3_label(name), " & ".join(cells)))
+    return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
+
+
+def table_workload():
+    """the query workload on TPC-DS (workload.py): tables and time per query"""
+    rs = {}
+    for l in open(os.path.join(ROOT, "results", "workload_tpcds.jsonl"), encoding="utf-8"):
+        x = json.loads(l)
+        rs.setdefault(x["query"], {})[x["design"]] = x
+    ds = ("3nf", "repair")
+    out = [r"\begin{tabular}{llrrrrr}", r"\toprule",
+           r"(b) &  &  & \multicolumn{2}{c}{tables} & \multicolumn{2}{c}{time (ms)}\\", r"\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+           r"Query & returns & rows & iC & \repair & iC & \repair\\", r"\midrule"]
+    for q, what in WORKLOAD:
+        r = rs[q]
+        t = [1000 * r[d]["mean"] for d in ds]
+        txt = ["%.3f" % x if x < 1 else "%.1f" % x if x < 10 else num(round(x)) for x in t]
+        rows = r["repair"]["rows"] / (1000 if q in ("Receipt", "Revision") else 1)
+        txt = [r"\best{%s}" % c if c == txt[min(range(2), key=lambda i: t[i])] else c for c in txt]
+        out.append("%s & %s & %s & %s & %s\\\\" % (q, what, num(round(rows)), " & ".join(str(r[d]["tables"]) for d in ds), " & ".join(txt)))
+    return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
+
+
+ORACLE = ["food", "pricepaid", "hospital", "tpcds"]
+WORKLOAD = [("Receipt", "items of a ticket"), ("Revision", "price of an item at a date"), ("Q28", "averages of prices"),
+            ("Q3", "sales per brand"), ("Q42", "sales per category"), ("Q43", "sales per store and weekday"),
+            ("Q53", "sales per manufacturer"), ("Q65", "items with low revenue"), ("Q89", "sales per class"),
+            ("Q98", "revenue per item"), ("Export", "sales of a month")]
+
 
 def load_weighted():
     """the records of weighted.py per set: {set: record} (results/weighted_<set>.jsonl)"""
@@ -594,7 +639,7 @@ def table_weighted(wrecs, algs=("repair",), drift=None):
     out += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(out)
 
-TEASER_DESIGNS = [("D1", 2), ("D2", 1), ("D4", 1), ("D5", 0)]   # the designs of Fig. 1 with their loss
+TEASER_DESIGNS = [("D1", 2), ("D2", 1), ("D4", 1), ("D5", 0)]   # the designs of the running example with their loss
 TEASER_PG = {"D5": "3NF+exclude"}   # the name of D5 in teaser_pg.py
 
 def fig_teaser(recs, risks, size=10000):
@@ -647,6 +692,7 @@ if __name__ == "__main__":
                   ("table_summary.tex", table_summary(e4recs, *load_ops(), load_stored())),
                   ("table_weighted.tex", table_weighted(load_weighted(), drift=load_drift())),
                   ("table_weighted_full.tex", table_weighted(load_weighted(), ("repair", "drop"), drift=load_drift())),
+                  ("table_oracle.tex", table_oracle()), ("table_workload.tex", table_workload()),
                   ("fig_teaser.tex", fig_teaser(*teaser) if all(teaser) else "")):
         open(os.path.join(ROOT, "results", fn), "w", encoding="utf-8", newline="\n").write(t + "\n")
         print("==", fn)

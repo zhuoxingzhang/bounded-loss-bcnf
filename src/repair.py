@@ -1,4 +1,4 @@
-r"""repair.py: the algorithm Repair(R, Sigma, w) of the paper (Alg. 2), on top of fdlib and drop.
+r"""repair.py: the algorithm Repair(R, Sigma, w) of the paper (Algorithm "Repair"), on top of fdlib and drop.
 
 Repair computes a lossless, dependency-preserving 3NF decomposition that is in BCNF whenever possible
 (iCONF of iconf.py, or the schemata that the caller passes as dec0),
