@@ -9,8 +9,8 @@ Code, FD sets and experiment records of the paper "Boyce-Codd Normal Form with B
 Python 3.14. The algorithms use the standard library only. `fdlib.py` compiles the closures of `src/closure.c` with
 gcc at its first import and otherwise runs them in Python (also on Windows, above 64 attributes, or with
 `FDLIB_PYTHON=1`). The database experiments need PostgreSQL 18 with `btree_gist` and `pg_prewarm`, psycopg2 and
-NumPy. `pgdb.py` reads `PGHOST`, `PGPORT` and `PGDATABASE`. MySQL 8 with pymysql
-stages the source tables from the original files (`e3load.py`). The experiment with assertions needs
+NumPy. `pgdb.py` reads `PGHOST`, `PGPORT` and `PGDATABASE`. The source tables come from the data snapshot below; MySQL 8
+with pymysql is needed only to rebuild them from the original files (`e3load.py`). The experiment with assertions needs
 Oracle AI Database 26ai Free and its `sqlplus` (`ORA` and `ORA_WORK`, see `e3ora.py`).
 
 ## Layout
@@ -35,6 +35,7 @@ Every script states its purpose and options in its docstring and runs from the r
 | `experiments.py`, `meaningful.py` | E1 and E2 on the discovered and on the meaningful FD sets |
 | `classical_min.py` | the minimum loss over all lossless decompositions into BCNF, with an exhaustive check on small schemata (`--check`) |
 | `complete.py` | further keys for the designs of Repair at the same loss, and their effect on the integrity risk |
+| `snapshot.py` | the data snapshot: export, check, load |
 | `documented.py` | the data of the meaningful FD sets for E3 and E4 |
 | `e3load.py`, `pgload.py`, `e3pg.py`, `e3_report.py` | E3: source tables in MySQL and PostgreSQL, insertion times, summary |
 | `e3ora.py` | insertion times in Oracle with the assertions of 3NF synthesis enabled and disabled |
@@ -127,6 +128,16 @@ computed. It leaves out the benchmark lineitem (the same picture as TPC-H lineit
 already), diabetic and fd-red (3NF synthesis exceeds the budget), and the other TPC-H tables (loss zero for 3NF
 synthesis). The source tables hold the distinct rows of the files: adult 32,537 of 32,561, breast 691 of 699,
 letter 18,668 of 20,000, the others all. weather is the table `china_weather` of the iConf experiments (262,920 rows).
+
+### Data snapshot
+
+The release `v1.0` of this repository holds an immutable snapshot of the records that the experiments read, one file
+`<set>.csv.gz` per data set, and `MANIFEST.csv` with the number of records, SHA-256 checksums, the source and the licence
+of every set. In ncvoter, food and price paid, every value is replaced by a code, since the originals hold personal data
+or values that we may not redistribute; equal values have equal codes, so the FDs, the losses and the integrity risks are
+those of the original records. TPC-DS is not included, since `dsdgen` generates the same records again; the manifest holds
+their checksum. `python src/snapshot.py --check <directory>` compares the files with the manifest, and
+`python src/snapshot.py --load <directory>` loads them into PostgreSQL.
 
 ### E1 and E2
 
