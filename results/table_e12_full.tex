@@ -2,9 +2,9 @@
 \toprule
  &  &  &  &  &  & \multicolumn{9}{c}{dependency loss} & \multicolumn{2}{c}{bound} & \multicolumn{2}{c}{schemata} & \multicolumn{2}{c}{time (s)}\\
 \cmidrule(lr){7-15}\cmidrule(lr){16-17}\cmidrule(lr){18-19}\cmidrule(lr){20-21}
- &  &  &  &  &  &  & \multicolumn{2}{c}{3NF} & \multicolumn{3}{c}{BCNF} &  &  &  &  &  &  &  &  & \\
+ &  &  &  &  &  & key- & \multicolumn{2}{c}{3NF} & \multicolumn{3}{c}{BCNF} &  &  &  &  &  &  &  &  & \\
 \cmidrule(lr){8-9}\cmidrule(lr){10-12}
-Data set & records & $|R|$ & $|\Da|$ & keys & crit. & $\nu$ & iConf & classical & classical & greedy & min & Hybrid & \repair & \drop & \drop & \hit & 3NF & \repair & \repair & \drop\\
+Data set & records & $|R|$ & $|\Da|$ & keys & crit. & only & iConf & classical & classical & greedy & min & Hybrid & \repair & \drop & \drop & \hit & iConf & \repair & \repair & \drop\\
 \midrule
 abalone & 4,177 & 9 & 137 & 29 & 5 & 31 & 11 & 26 & 95 & 92 & 11 & 24 & \best{8} & \best{8} & 8 & 7 & 23 & 15 & 5.3 & 4.9\\
 breast & 691 & 11 & 46 & 2 & 2 & 46 & 3 & 3 & 38 & 37$^{\dagger}$ & 3 & 3 & \best{3} & \best{3} & 3 & 3 & 38 & 38 & 0.9 & 0.1\\

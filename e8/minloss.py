@@ -145,17 +145,17 @@ def complete_restricted(N, Psi, Delta, L, limit=200000):
     return None
 
 
-def deltas_by_weight(Sa, w):
+def deltas_by_weight(Sa, w, maxk=None):
     idx = range(len(Sa))
     subs = []
-    for k in range(len(Sa) + 1):
+    for k in range(min(len(Sa), len(Sa) if maxk is None else maxk) + 1):
         for D in itertools.combinations(idx, k):
             subs.append((sum(w[i] for i in D), D))
     subs.sort()
     return subs
 
 
-def solve(N, Sigma, w=None, mode="full", all_optimal=False, maxk=None):
+def solve(N, Sigma, w=None, mode="full", all_optimal=False, maxk=None, limit=200000):
     """mode: full | plain | local. Returns (loss, [(Delta, gens), ...])."""
     Sa = minimal_fds(N, table(N, Sigma))
     if w is None:
@@ -164,21 +164,19 @@ def solve(N, Sigma, w=None, mode="full", all_optimal=False, maxk=None):
         w = [w(f) for f in Sa]
     best = None
     sols = []
-    for wt, D in deltas_by_weight(Sa, w):
+    for wt, D in deltas_by_weight(Sa, w, maxk):
         if best is not None and wt > best:
             break
-        if maxk is not None and len(D) > maxk:
-            continue
         Delta = [Sa[i] for i in D]
         Psi = [Sa[i] for i in range(len(Sa)) if i not in D]
         if hits(table(N, Psi), Delta):
             continue
         if mode == "full":
-            g = complete_full(N, Psi, Delta)
+            g = complete_full(N, Psi, Delta, limit)
         elif mode == "plain":
             g = Psi if analyse(N, table(N, Psi))[0] else None
         else:
-            g = complete_restricted(N, Psi, Delta, local_set(N, Psi, Delta))
+            g = complete_restricted(N, Psi, Delta, local_set(N, Psi, Delta), limit)
         if g is not None:
             best = wt
             sols.append((Delta, g))

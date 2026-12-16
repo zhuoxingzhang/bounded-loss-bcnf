@@ -18,14 +18,14 @@ from paper_tables import paper_rows, load_e3, e3_mean, load_e4, e4_risk, load_gb
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the repository root, which holds data/ and results/
 
 # the designs in the order of the legend and of the bars, with their colours (the same in every panel)
-STYLES = [("orig", "original", "black, fill=black!25"),
-          ("3nf", "3NF (iConf)", "red, fill=red!30"),
-          ("3nfc", "3NF (classical)", "red!50!black, fill=red!10"),
-          ("keys", "keys only", "gray, fill=gray!45"),
-          ("bcnf", "BCNF", "orange!80!black, fill=orange!45"),
-          ("gbcnf", "BCNF (greedy)", "brown!80!black, fill=yellow!40"),
-          ("repair", r"\repair", "blue, fill=blue!30"),
-          ("drop", r"\drop", "green!50!black, fill=green!40")]
+STYLES = [("orig", "original", "black, fill=black!70"),
+          ("3nf", "3NF (iConf)", "red!80!black, fill=red!65"),
+          ("3nfc", "3NF (classical)", "red!80!black, fill=red!10"),
+          ("keys", "keys only", "gray, fill=gray!35"),
+          ("bcnf", "BCNF", "orange!85!black, fill=orange!80"),
+          ("gbcnf", "BCNF (greedy)", "orange!85!black, fill=yellow!30"),
+          ("repair", r"\repair", "blue!80!black, fill=blue!70"),
+          ("drop", r"\drop", "green!45!black, fill=green!45")]
 STYLE = {k: s for k, _, s in STYLES}
 E3_MODE = {"orig": "orig-x", "3nf": "3nf-x", "3nfc": "3nfc-x"}   # design key -> e3pg.py mode
 BAR = 2.4    # bar width in pt

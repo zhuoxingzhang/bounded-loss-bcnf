@@ -181,10 +181,10 @@ def table_e12(rows, compact=True, records=None):
     # lower bounds, two for the schemata and two for the times
     out.append(" & ".join([""] * (5 + o) + [r"\multicolumn{9}{c}{dependency loss}", r"\multicolumn{2}{c}{bound}", r"\multicolumn{2}{c}{schemata}", r"\multicolumn{2}{c}{time (s)}"]) + r"\\")
     out.append(r"\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}" % (6 + o, 14 + o, 15 + o, 16 + o, 17 + o, 18 + o, 19 + o, 20 + o))
-    out.append(" & ".join([""] * (6 + o) + [r"\multicolumn{2}{c}{3NF}", r"\multicolumn{3}{c}{BCNF}"] + [""] * 9) + r"\\")
+    out.append(" & ".join([""] * (5 + o) + ["key-"] + [r"\multicolumn{2}{c}{3NF}", r"\multicolumn{3}{c}{BCNF}"] + [""] * 9) + r"\\")
     out.append(r"\cmidrule(lr){%d-%d}\cmidrule(lr){%d-%d}" % (7 + o, 8 + o, 9 + o, 11 + o))
-    out.append(r"Data set & " + ("records & " if o else "") + r"$|R|$ & $|\Da|$ & keys & crit. & $\nu$ & iConf & classical & classical & greedy & min & Hybrid & \repair & \drop & \drop & \hit"
-               r" & 3NF & \repair & \repair & \drop\\")
+    out.append(r"Data set & " + ("records & " if o else "") + r"$|R|$ & $|\Da|$ & keys & crit. & only & iConf & classical & classical & greedy & min & Hybrid & \repair & \drop & \drop & \hit"
+               r" & iConf & \repair & \repair & \drop\\")
     out.append(r"\midrule")
     for r in rows:
         if compact and ("error" in r or r.get("nu") == 0):
@@ -426,14 +426,14 @@ def load_stored():
 
 def table_stored(srecs):
     """per data set: the mean integrity risk (per cent of the harmful updates) when the updates run on the stored
-    tables (stored_risk.py), split into the missed harmful updates that change no other record, so that the violation
-    stays, and those that change other records instead (update anomalies); the key-only design stores one table, so
-    that its risk is the one on the universal relation and it has no anomalies"""
+    tables (stored_risk.py), split into the missed harmful updates of a row that belongs to a single record and those of
+    a row that several records share, which change all of them (update anomalies); the key-only design stores one table,
+    so that its risk is the one on the universal relation and no row is shared"""
     import statistics
     out = [r"\begin{tabular}{lr" + "r" * (2 * len(STORED_MODES)) + "}", r"\toprule",
            r"Data set & key-only & " + " & ".join(r"\multicolumn{2}{c}{%s}" % l for _, l in STORED_MODES) + r"\\",
            "".join(r"\cmidrule(lr){%d-%d}" % (3 + 2 * i, 4 + 2 * i) for i in range(len(STORED_MODES))),
-           " & & " + " & ".join([r"viol. & anom."] * len(STORED_MODES)) + r"\\",
+           " & & " + " & ".join([r"single & shared"] * len(STORED_MODES)) + r"\\",
            r"\midrule"]
 
     def pct(recs, mode, key, minus=None):
@@ -518,7 +518,7 @@ def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
     out = [r"\begin{tabular}{l" + "r" * 10 + "}", r"\toprule",
            r" & \multicolumn{2}{c}{loss} & \multicolumn{2}{c}{+FK (s)} & \multicolumn{2}{c}{query (ms)} & \multicolumn{2}{c}{risk (\%)} & \multicolumn{2}{c}{stored (\%)}\\",
            "".join(r"\cmidrule(lr){%d-%d}" % (2 + 2 * i, 3 + 2 * i) for i in range(5)),
-           "Data set & " + " & ".join([" & ".join(l for _, l in SUMMARY_MODES)] * 4) + r" & viol. & anom.\\",
+           "Data set & " + " & ".join([" & ".join(l for _, l in SUMMARY_MODES)] * 4) + r" & single & shared\\",
            r"\midrule"]
     ruled = False
     for name, recs in e4recs.items():
@@ -645,14 +645,12 @@ TEASER_PG = {"D5": "3NF+exclude"}   # the name of D5 in teaser_pg.py
 def fig_teaser(recs, risks, size=10000):
     """two pgfplots bar charts on the designs of the running example, each labelled with its loss: the mean
     milliseconds for inserting `size` customers (results/teaser_pg.jsonl of teaser_pg.py), and the mean share of the
-    harmful updates that no constraint catches on the stored tables (results/teaser_risk.jsonl of teaser_risk.py),
-    split as in table_stored into the violations that stay and the updates that change other records"""
+    harmful updates that no constraint rejects on the stored tables and that leave a violation there
+    (results/teaser_risk.jsonl of teaser_risk.py)"""
     import statistics
     ms = {d: 1000 * statistics.mean(r["seconds"] for r in recs if r["design"] == TEASER_PG.get(d, d) and r["size"] == size)
           for d, _ in TEASER_DESIGNS}
-    share = lambda d, k: statistics.mean(100.0 * r["designs"][d][k] / r["harmful"] for r in risks)
-    viol = {d: share(d, "missed_stored_local") for d, _ in TEASER_DESIGNS}
-    anom = {d: share(d, "missed_stored") - viol[d] for d, _ in TEASER_DESIGNS}
+    viol = {d: statistics.mean(100.0 * r["designs"][d]["violations"] / r["harmful"] for r in risks) for d, _ in TEASER_DESIGNS}
     pts = lambda v: " ".join("(%s,%.1f)" % (d, v[d]) for d, _ in TEASER_DESIGNS)
     return "\n".join([
         r"\begin{tikzpicture}",
@@ -661,17 +659,12 @@ def fig_teaser(recs, risks, size=10000):
                                                                     ",".join(r"{$\dec_%s$\\loss %d}" % (d[1:], l) for d, l in TEASER_DESIGNS)),
         r"  xticklabel style={align=center, font=\scriptsize}, xtick style={draw=none}, enlarge x limits=0.18, ymin=0, ymajorgrids, tick pos=left,",
         r"  tick label style={font=\scriptsize}, label style={font=\scriptsize}, title style={font=\scriptsize, yshift=-4pt},",
-        r"  /pgf/bar width=9pt, legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.32cm,0.07cm);}]",
-        r"\nextgroupplot[ybar, xtick align=inside, title={(a) inserting %s customers}, ylabel={ms}, ymax=%d," % ("{:,}".format(size), 50 * (int(max(ms.values()) * 1.25) // 50 + 1)),
-        r"  nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}}, nodes near coords style={font=\tiny, black}]",
+        r"  /pgf/bar width=9pt, ybar, xtick align=inside, nodes near coords={\pgfmathprintnumber[fixed, precision=0]{\pgfplotspointmeta}},",
+        r"  nodes near coords style={font=\tiny, black}]",
+        r"\nextgroupplot[title={(a) inserting %s customers}, ylabel={ms}, ymax=%d]" % ("{:,}".format(size), 50 * (int(max(ms.values()) * 1.25) // 50 + 1)),
         r"\addplot[blue, fill=blue!30] coordinates {%s};" % pts(ms),
-        r"\nextgroupplot[ybar stacked, title={(b) harmful updates not caught}, ylabel={\%}, ymax=100,",
-        r"  legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.32cm,0.07cm);},",
-        r"  legend style={font=\tiny, at={(0.99,0.99)}, anchor=north east, draw=none, fill=white, fill opacity=0.8, text opacity=1, inner sep=1pt, row sep=-2pt}, legend cell align=left]",
+        r"\nextgroupplot[title={(b) harmful updates leaving a violation}, ylabel={\%}, ymax=100]",
         r"\addplot[red!70!black, fill=red!35] coordinates {%s};" % pts(viol),
-        r"\addlegendentry{violation left}",
-        r"\addplot[orange!80!black, densely dashed, fill=orange!12] coordinates {%s};" % pts(anom),
-        r"\addlegendentry{other records changed}",
         r"\end{groupplot}",
         r"\end{tikzpicture}"])
 

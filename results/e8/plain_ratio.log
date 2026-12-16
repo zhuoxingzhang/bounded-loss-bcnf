@@ -1,0 +1,5 @@
+DE->A, F->E, BCD->F, A->B, F->C: cover 5, loss 1, plain loss 4
+family with m = 1: 7 minimal FDs, loss 1, plain loss 2
+family with m = 2: 13 minimal FDs, loss 1, plain loss 4
+family with m = 3: 23 minimal FDs, loss 1, plain loss 5
+schemata 20000, plain loss above the loss in 448, largest ratio 4.00, largest plain loss / (cover * loss) 0.800

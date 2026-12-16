@@ -1,0 +1,2 @@
+n = 4: 300 random FD sets outside BCNF (111 with a positive minimum), 3355 lossless decompositions, all minima equal w(O)
+n = 5: 400 random FD sets outside BCNF (155 with a positive minimum), 73774 lossless decompositions, all minima equal w(O)

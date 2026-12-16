@@ -6,9 +6,9 @@ Code, FD sets and experiment records of the paper "Boyce-Codd Normal Form with B
 
 ## Requirements
 
-Python 3.14. The algorithms use the standard library only. `fdlib.py` compiles the closures of `src/closure.c` with
-gcc at its first import and otherwise runs them in Python (also on Windows, above 64 attributes, or with
-`FDLIB_PYTHON=1`). The database experiments need PostgreSQL 18 with `btree_gist` and `pg_prewarm`, psycopg2 and
+Python 3.14. The algorithms use the standard library only, except `hit.py`, which solves its integer programs with SciPy.
+`fdlib.py` compiles the closures of `src/closure.c` with gcc at its first import and otherwise runs them in Python (also
+on Windows, above 64 attributes, or with `FDLIB_PYTHON=1`). The database experiments need PostgreSQL 18 with `btree_gist` and `pg_prewarm`, psycopg2 and
 NumPy. `pgdb.py` reads `PGHOST`, `PGPORT` and `PGDATABASE`. The source tables come from the data snapshot below; MySQL 8
 with pymysql is needed only to rebuild them from the original files (`e3load.py`). The experiment with assertions needs
 Oracle AI Database 26ai Free and its `sqlplus` (`ORA` and `ORA_WORK`, see `e3ora.py`).
@@ -48,7 +48,7 @@ Every script states its purpose and options in its docstring and runs from the r
 | `closure_check.py`, `iconf_check.py`, `decomp4_check.py` | C against Python closures, the ports against the Java originals |
 | `hardness_check.py`, `obstruction_stats.py` | the reduction of the hardness theorem for atomic covers, the bounds on every FD set |
 | `paper_tables.py`, `paper_figures.py`, `embedded_loss.py`, `ablation.py` | the tables and figures |
-| `run_v2.sh` | every experiment of the paper, in the order of their dependencies |
+| `run_v2.sh` | the experiments E1 to E4 and the machine checks, in the order of their dependencies; `classical_min.py`, `complete.py`, `workload.py` and `e3ora.py` run on their own |
 
 The remaining scripts are diagnostics, prototypes, and earlier MySQL variants of E3 that the paper does not report
 (`e3.py`, `triggers.py`).
@@ -94,6 +94,7 @@ python src/queries.py abalone                        # queries
 python src/e3ora.py abalone                          # insertions in Oracle
 python src/workload.py                               # query workload on TPC-DS
 python src/classical_min.py                          # minimum loss of the classical BCNF decompositions
+python src/classical_min.py --check 5 2 400          # against an enumeration, logs/classical_min.log
 python src/complete.py && python src/complete.py --risk   # key completion
 bash e8/run_validation.sh                            # machine checks
 python src/paper_tables.py && python src/paper_figures.py
@@ -106,13 +107,12 @@ Both validation runs pass: 300,322 random instances with five attributes and 73,
 ### Platform
 
 Every run is single-threaded on an AMD Ryzen 7 9700X with 64 GB of main memory under Ubuntu 26.04 (Python 3.14,
-`closure.c` with gcc 15.2, `-O3`). `src/run_v2.sh` runs all experiments in the order of their dependencies, the
-PostgreSQL timings alone on the machine. PostgreSQL 18.4 is built from source and initialised with
+`closure.c` with gcc 15.2, `-O3`), and the timings of the databases run alone on the machine. PostgreSQL 18.4 is built from source and initialised with
 `initdb -E UTF8 --locale=C`; its configuration differs from the defaults in `shared_buffers = 16GB`,
 `work_mem = 64MB`, `maintenance_work_mem = 2GB`, `max_locks_per_transaction = 4096`, `max_wal_size = 64GB`,
 `checkpoint_timeout = 30min`, `autovacuum = off`, `jit = off` and `max_connections = 50`. The sessions of E3 set
 `enable_seqscan = off` and `enable_bitmapscan = off`, so that the cached plans of the constraint checks do not depend
-on the order of the measurements; the queries of E5 fix their join methods (`queries.py`).
+on the order of the measurements; `queries.py` fixes the join methods of its queries.
 
 ### Data
 
@@ -123,8 +123,8 @@ equality interpretation for incomplete data; `data/fds/tpch` holds those of the 
 covers. `drop_constants.py` removes the constant attributes of echo, ncvoter, uniprot and TPC-H orders, since the
 paper assumes that no attribute is constant; the discovered files remain in `data/fds/discovered/`.
 
-The paper reports ten benchmark sets and TPC-H lineitem; `results/table_e12_full.tex` lists all 21 FD sets that we
-computed. It leaves out the benchmark lineitem (the same picture as TPC-H lineitem), pdbx (3NF synthesis is in BCNF
+The paper reports ten benchmark sets and TPC-H lineitem; `results/e1_*.jsonl` holds the records of all 22 FD sets that
+we computed. The paper leaves out the benchmark lineitem (the same picture as TPC-H lineitem), pdbx (3NF synthesis is in BCNF
 already), diabetic and fd-red (3NF synthesis exceeds the budget), and the other TPC-H tables (loss zero for 3NF
 synthesis). The source tables hold the distinct rows of the files: adult 32,537 of 32,561, breast 691 of 699,
 letter 18,668 of 20,000, the others all. weather is the table `china_weather` of the iConf experiments (262,920 rows).
@@ -212,8 +212,9 @@ with up to 32 concurrent clients; the paper does not report it.
 
 ### Insertions in Oracle
 
-`e3ora.py` runs on Oracle AI Database 26ai Free (23.26.4, two CPU threads, 2 GB of memory, no archiving, three redo logs
-of 4 GB) with the designs, the data and the synthetic records of E3. The 3NF synthesis has one assertion per non-key FD,
+`e3ora.py` runs on Oracle AI Database 26ai Free (23.26.4, which uses at most two CPU threads and 2 GB of memory, without
+archiving and with three redo logs of 4 GB) with the designs, the data and the synthetic records of E3, in one session
+without parallel execution. The 3NF synthesis has one assertion per non-key FD,
 
 ```sql
 CREATE ASSERTION ... CHECK (NOT EXISTS (SELECT 'v' FROM t a, t b WHERE a.X = b.X AND a.A <> b.A))
@@ -268,8 +269,9 @@ random parameters each. `results/workload_tpcds.jsonl` also holds the planning t
 - `independence.py` tests every design of E1 and E4 and recomputes its loss.
 - `stored_risk.py` replays the updates of E4 on the stored tables of every design: an update becomes one SQL `UPDATE`
   per table that contains its attribute, and it is caught iff some `UPDATE` violates a unique constraint. An update
-  anomaly is an accepted update that changes the records of other customers, since a rejected transaction changes
-  nothing. `teaser_risk.py` does the same for the running example on 100,000 customers.
+  anomaly is an accepted update that changes other records as well, since a rejected transaction changes nothing.
+  `teaser_risk.py` does the same for the running example on 100,000 customers and counts the accepted harmful updates
+  after which the join of the tables violates an FD.
 
 ### Foreign keys and queries
 

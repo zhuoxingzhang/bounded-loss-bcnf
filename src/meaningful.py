@@ -293,9 +293,9 @@ def tex_documented():
         return "{:,}".format(json.load(open(f, encoding="utf-8"))["kept"]) if os.path.isfile(f) else "--"
     from paper_tables import mark_best
     out = [r"\begin{tabular}{lrrrrrrrrrrr}", r"\toprule",
-           r" &  &  &  &  & \multicolumn{2}{c}{3NF} & \multicolumn{3}{c}{BCNF} &  & \\",
+           r" &  &  &  & key- & \multicolumn{2}{c}{3NF} & \multicolumn{3}{c}{BCNF} &  & \\",
            r"\cmidrule(lr){6-7}\cmidrule(lr){8-10}",
-           r"Data set & records & $|R|$ & $|\Da|$ & $\nu$ & iConf & classical & classical & greedy & min & \repair & \drop\\",
+           r"Data set & records & $|R|$ & $|\Da|$ & only & iConf & classical & classical & greedy & min & \repair & \drop\\",
            r"\midrule"]
     for name, label in PAPER:
         r = json.loads(open(os.path.join(ROOT, "results", "meaningful_%s.jsonl" % name), encoding="utf-8").readline())

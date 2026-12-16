@@ -9,6 +9,9 @@ record in a table that contains A violates a constraint of the table. D5 adds to
 Z -> T on STZ. Under the stored semantics, it rejects the new value of T iff another row of STZ has the zip code of
 the record, and the new value of Z iff a row with that zip code has another town.
 
+A harmful update that no constraint rejects changes every customer who shares the updated row, so it may leave the
+data consistent: "violations" counts those after which some FD of Sigma fails on the join of the stored tables.
+
   D1  CSTZ (key C)                          loss 2
   D2  ZT (Z), CSZ (C)                       loss 1
   D4  STZ (ST, SZ), CST (C)                 loss 1
@@ -62,6 +65,38 @@ def excluded(codes, mult, design, X, B, upd_row, upd_attr, upd_val, j):
     return out
 
 
+def left(name, codes, upd_row, upd_attr, upd_val):
+    """the updates, given as accepted on the stored tables of a design, after which the join of the tables violates
+    ST -> Z or Z -> T (no accepted update of these designs changes C, so every FD from C keeps holding)"""
+    rows = {tuple(r) for r in codes[:, [S, T, Z]].tolist()}   # the addresses in use
+    zips, towns, streets = {}, {}, {}
+    for s, t, z in rows:
+        zips.setdefault((s, t), set()).add(z)
+        towns.setdefault(z, set()).add(t)
+        streets.setdefault(z, set()).add(s)
+    out = np.zeros(len(upd_row), dtype=bool)
+    for i, (r, a, v) in enumerate(zip(upd_row.tolist(), upd_attr.tolist(), upd_val.tolist())):
+        assert a != C
+        old = codes[r].tolist()
+        new = list(old)
+        new[a] = v
+        if name == "D1":        # one customer changes
+            moved, gone = [tuple(new[1:])], set()
+        elif name == "D2":
+            if a == T:          # the row of ZT: the town of every address with this zip code
+                moved, gone = [(s, v, old[Z]) for s in streets[old[Z]]], {(s, old[T], old[Z]) for s in streets[old[Z]]}
+            else:               # the row of CSZ: the new address takes its town from ZT
+                assert a == S
+                moved, gone = [(v, old[T], old[Z])], set()
+        else:                   # the row of STZ: every customer with this address
+            assert a == Z
+            moved, gone = [(old[S], old[T], v)], {tuple(old[1:])}
+        out[i] = any(any(z2 != z and (s, t, z2) not in gone for z2 in zips.get((s, t), ())) or
+                     any(t2 != t and any((s2, t2, z) in rows and (s2, t2, z) not in gone for s2 in streets[z])
+                         for t2 in towns.get(z, ())) for s, t, z in moved)
+    return out
+
+
 def run(base, updates, seeds):
     Da = atomic_cover(SIGMA)
     sigma = [(tuple(bits(X)), A) for X, A in Da.fds]
@@ -90,12 +125,14 @@ def run(base, updates, seeds):
                  "false_rejections": int((cu & ~harmful).sum()),
                  "false_rejections_stored": int((cs & ~harmful).sum()),
                  "anomalies": int((most > 0).sum()), "changed_most": int(most.sum()), "changed_total": int(total.sum())}
+            sel = np.nonzero(harmful & ~cs)[0]
+            m["violations"] = int(left(name, codes, upd_row[sel], upd_attr[sel], upd_val[sel]).sum())
             m["risk"] = m["missed"] / max(1, rec["harmful"])
             m["risk_stored"] = m["missed_stored"] / max(1, rec["harmful"])
             rec["designs"][name] = m
-            print("seed %d %s loss %d | missed %5d, stored %5d (%5d local) of %d harmful | anomalies %5d" % (
-                seed, name, m["loss"], m["missed"], m["missed_stored"], m["missed_stored_local"], rec["harmful"],
-                m["anomalies"]), flush=True)
+            print("seed %d %s loss %d | missed %5d, stored %5d (%5d local, %5d leave a violation) of %d harmful | "
+                  "anomalies %5d" % (seed, name, m["loss"], m["missed"], m["missed_stored"], m["missed_stored_local"],
+                                     m["violations"], rec["harmful"], m["anomalies"]), flush=True)
         out.write(json.dumps(rec) + "\n")
         out.flush()
     out.close()
