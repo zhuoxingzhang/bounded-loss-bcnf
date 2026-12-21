@@ -34,7 +34,7 @@ Every script states its purpose and options in its docstring and runs from the r
 | `iconf.py`, `gbcnf.py`, `hybrid.py` | competitors: iConf and the classical 3NF synthesis DecompAlg4, the greedy BCNF decomposition, Opt and Hybrid of Wei and Link |
 | `experiments.py`, `meaningful.py` | E1 and E2 on the discovered and on the meaningful FD sets |
 | `classical_min.py` | the minimum loss over all lossless decompositions into BCNF, with an exhaustive check on small schemata (`--check`) |
-| `complete.py` | further keys for the designs of Repair at the same loss, and their effect on the integrity risk |
+| `complete.py` | the final pass of Repair: further keys that cost no FD, their effect on the integrity risk and on the insertion time |
 | `snapshot.py` | the data snapshot: export, check, load |
 | `documented.py` | the data of the meaningful FD sets for E3 and E4 |
 | `e3load.py`, `pgload.py`, `e3pg.py`, `e3_report.py` | E3: source tables in MySQL and PostgreSQL, insertion times, summary |
@@ -63,7 +63,7 @@ The experiments E1 to E4 of the records answer the research questions RQ1 to RQ4
 | Tab. 4 | `experiments.py`, `meaningful.py`, `gbcnf.py`, `classical_min.py`, `hybrid.py`, `hit.py` | `paper_tables.py` | `table_e12.tex` |
 | Fig. 2 | `e3pg.py`, `e4.py` | `paper_figures.py` | `fig_results.tex` |
 | Tab. 5 | `e3ora.py`, `workload.py` | `paper_tables.py` | `table_oracle.tex`, `table_workload.tex` |
-| Tab. 6 | `e3pg.py --fks`, `queries.py`, `e4.py`, `stored_risk.py` | `paper_tables.py` | `table_summary.tex` |
+| Tab. 6 | `e3pg.py --fks`, `queries.py`, `e4.py`, `complete.py` | `paper_tables.py` | `table_summary.tex` |
 | Tab. 8 | `experiments.py` | `ablation.py --tex` | `table_ablation.tex` |
 | Tab. 9 | `experiments.py`, `independence.py` | `embedded_loss.py --tex` | `table_embedded.tex` |
 | Tab. 10 | `e3pg.py`, `e4.py` | `paper_tables.py` | `table_e3.tex` |
@@ -71,6 +71,7 @@ The experiments E1 to E4 of the records answer the research questions RQ1 to RQ4
 | Tab. 12 | `meaningful.py`, `documented.py` | `meaningful.py --tex` | `table_documented.tex` |
 | Tab. 13 | `e3pg.py`, `e3pg.py --fks`, `queries.py` | `paper_tables.py` | `table_ops.tex` |
 | Tab. 14 | `stored_risk.py` | `paper_tables.py` | `table_stored.tex` |
+| Tab. 15 | `complete.py` | `paper_tables.py` | `table_further.tex` |
 | Fig. 3 | `experiments.py`, `e3pg.py` | `paper_figures.py` | `fig_tradeoff.tex` |
 
 ## Reproducing
@@ -95,7 +96,7 @@ python src/e3ora.py abalone                          # insertions in Oracle
 python src/workload.py                               # query workload on TPC-DS
 python src/classical_min.py                          # minimum loss of the classical BCNF decompositions
 python src/classical_min.py --check 5 2 400          # against an enumeration, logs/classical_min.log
-python src/complete.py && python src/complete.py --risk   # key completion
+python src/complete.py && python src/complete.py --risk && python src/complete.py --cost   # further keys
 bash e8/run_validation.sh                            # machine checks
 python src/paper_tables.py && python src/paper_figures.py
 ```
@@ -237,8 +238,8 @@ buffers.
 
 ### Query workload
 
-`workload.py` writes eleven queries over the universal relation of TPC-DS: two selective lookups, the eight templates of
-TPC-DS that read store_sales with its three dimensions only (up to near duplicates) and an export of a month. For every
+`workload.py` writes eleven queries over the universal relation of TPC-DS: two selective lookups, eight templates of
+TPC-DS that read only store_sales and its dimensions item, store and date_dim, and an export of a month. For every
 design, it replaces the universal relation by the join of the fewest tables that hold the attributes of the query, where
 every table is joined on a declared key, and it compares the results of all designs. The designs are the universal
 relation, iConf (94 schemata) and Repair (8), each with the unique constraints of its keys and no other index. PostgreSQL
@@ -258,6 +259,10 @@ random parameters each. `results/workload_tpcds.jsonl` also holds the planning t
 - The violation weight of a minimal FD is one plus the number of updates of seeds 6 to 10 that violate it.
   `Repair` and `Drop` run with the budgets of E1, and `--budgets 1000000` lets the iterative deepening of `Drop` use
   every subset sum of the weights. All designs are evaluated on the updates of seeds 1 to 5.
+- The final pass of Repair (`complete.py`) visits the minimal keys K of (S, Σ[S]) that a finished design does not enforce,
+  shortest first, and declares K if every schema stays in BCNF for the closure of the enforced FDs and K → S. The designs of
+  E1 to E4 do without it. `--risk` evaluates the designs with and without the further keys on the updates of seeds 1 to 5,
+  and `--cost` inserts the synthetic records of E3 into both, by turns, five times (weather and TPC-DS with `--copy`).
 - Under drift, the attribute of an update follows (1 − α)·uniform + α·Zipf(s) over a random permutation of the
   non-constant attributes, for s ∈ {1, 2} and α ∈ {0.25, 0.5, 0.75, 1}, with ten permutations of 10,000 updates each.
 

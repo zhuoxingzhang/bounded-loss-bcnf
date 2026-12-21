@@ -37,17 +37,15 @@ def value_of(cell):
     except ValueError:
         return None
 
-def mark_best(cells, idx, ours=(), strict=False):
-    r"""the cells with the least value among the positions idx set in \best; where one of our designs (positions
-    ours) attains it, only ours are marked; with strict, a tie marks nothing (for comparing two variants)"""
+def mark_best(cells, idx, strict=False):
+    r"""the cells with the least value among the positions idx set in \best; with strict, a tie marks nothing (for
+    comparing two variants)"""
     vals = {i: value_of(cells[i]) for i in idx}
     vals = {i: v for i, v in vals.items() if v is not None}
     if not vals:
         return cells
     b = min(vals.values())
     win = [i for i, v in vals.items() if v == b]
-    if any(i in ours for i in win):
-        win = [i for i in win if i in ours]
     if strict and len(win) > 1:
         return cells
     out = list(cells)
@@ -211,9 +209,7 @@ def table_e12(rows, compact=True, records=None):
             num(len(r.get("3nf_critical") or [])), num(r["nu"]), num(r["3nf_loss"]), num(r.get("3nfc_loss")),
             bcnf, gcell, "--" if ob is None else num(ob), hybrid_cell(hyb.get(r["name"])), repair_cell(r), drop_cell(r), bound_cell(r), hit_cell(r), num(r.get("3nf_schemata")), num(r.get("repair_schemata")),
             secs(r.get("time_repair")), secs(r.get("time_drop"))]
-        # the least loss among the eight key designs (nu, iConf, classical 3NF, classical and greedy BCNF, Hybrid,
-        # Repair, Drop; not the minimum over the BCNF decompositions)
-        cells = mark_best(cells, list(range(5 + o, 10 + o)) + list(range(11 + o, 14 + o)), ours=(12 + o, 13 + o))
+        cells = mark_best(cells, range(5 + o, 14 + o))     # the least loss of a design
         out.append(" & ".join(cells) + r"\\")
     out.append(r"\bottomrule")
     out.append(r"\end{tabular}")
@@ -502,12 +498,18 @@ def table_ops(e3recs, fkrecs, qrecs, size=10000):
 
 SUMMARY_MODES = [("3nf", "iC"), ("repair", r"\repair")]
 
+def load_further():
+    """the integrity risk of Repair with further keys (complete.py): {set: risk}, the risk of the design itself where its
+    schemata have no further keys"""
+    f = lambda name: [json.loads(l) for l in open(os.path.join(ROOT, "results", name), encoding="utf-8") if l.strip()]
+    risk = {r["set"]: r["risk_completed"] for r in f("complete_risk.jsonl")}
+    return risk, {r["set"] for r in f("complete.jsonl") if not r["added_keys"]}
+
 def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
     """per data set, the keys of iConf (iC) against Repair: the loss, the mean seconds for inserting `size` records
-    with foreign keys (e3pg.py --fks), the mean milliseconds of Q_point (queries.py), the integrity risk on the
-    universal relation (e4.py), below 0.1 per cent as in the figure of the integrity risk, and the harmful updates that Repair misses on the
-    stored tables, split as in table_stored (stored_risk.py)"""
-    import statistics
+    with foreign keys (e3pg.py --fks), the mean milliseconds of Q_point (queries.py), and the integrity risk on the
+    universal relation (e4.py), below 0.1 per cent as in the figure of the integrity risk, for Repair also with further
+    keys (complete.py), which a design with loss zero does not have"""
 
     def cell(t):
         return "--" if t is None else ("%.2f" % t if t < 10 else ("%.1f" % t if t < 100 else "{:,.0f}".format(t)))
@@ -515,10 +517,11 @@ def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
     def pct(x):
         return "--" if x is None else (r"$<$0.1" if x < 0.1 else "%.1f" % x)
 
-    out = [r"\begin{tabular}{l" + "r" * 10 + "}", r"\toprule",
-           r" & \multicolumn{2}{c}{loss} & \multicolumn{2}{c}{+FK (s)} & \multicolumn{2}{c}{query (ms)} & \multicolumn{2}{c}{risk (\%)} & \multicolumn{2}{c}{stored (\%)}\\",
-           "".join(r"\cmidrule(lr){%d-%d}" % (2 + 2 * i, 3 + 2 * i) for i in range(5)),
-           "Data set & " + " & ".join([" & ".join(l for _, l in SUMMARY_MODES)] * 4) + r" & single & shared\\",
+    further, unchanged = load_further()
+    out = [r"\begin{tabular}{l" + "r" * 9 + "}", r"\toprule",
+           r" & \multicolumn{2}{c}{loss} & \multicolumn{2}{c}{+FK (s)} & \multicolumn{2}{c}{query (ms)} & \multicolumn{3}{c}{risk (\%)}\\",
+           r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-10}",
+           "Data set & " + " & ".join([" & ".join(l for _, l in SUMMARY_MODES)] * 4) + r" & +keys\\",
            r"\midrule"]
     ruled = False
     for name, recs in e4recs.items():
@@ -530,26 +533,46 @@ def table_summary(e4recs, fkrecs, qrecs, srecs, size=10000):
         cells += [cell(e3_mean(fkrecs[name], m, size)[0]) for m, _ in SUMMARY_MODES]
         cells += [cell(qrecs[name][m]["q_point_mean"] if qrecs[name].get(m) else None) for m, _ in SUMMARY_MODES]
         cells += [pct(e4_risk(recs, m)[0]) for m, _ in SUMMARY_MODES]
-        s = srecs[name]
-        local = statistics.mean(100.0 * r["modes"]["repair"]["missed_stored_local"] / r["harmful"] for r in s)
-        stored = statistics.mean(100.0 * r["modes"]["repair"]["missed_stored"] / r["harmful"] for r in s)
-        cells += ["%.1f" % local, "%.1f" % (stored - local)]
+        same = name in unchanged or recs[0]["modes"]["repair"]["loss"] == 0
+        cells += [pct(e4_risk(recs, "repair")[0] if same else further.get(name))]
         out.append("%s & %s\\\\" % (e3_label(name), " & ".join(cells)))
     out += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(out)
+
+def table_further(names):
+    """the final pass of Repair (complete.py) on the sets whose schemata have further minimal keys: how many there are and how
+    many the design declares in the end, the loss and the integrity risk without and with them, and the change of the
+    insertion time"""
+    f = lambda name: {r["set"]: r for r in (json.loads(l) for l in open(os.path.join(ROOT, "results", name), encoding="utf-8") if l.strip())}
+    keys, risk, cost = f("complete.jsonl"), f("complete_risk.jsonl"), f("complete_cost.jsonl")
+    out = [r"\begin{tabular}{lrrrrrrr}", r"\toprule",
+           r" & \multicolumn{2}{c}{further keys} & \multicolumn{2}{c}{loss} & \multicolumn{2}{c}{risk (\%)} & insertion\\",
+           r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+           r"Data set & all & declared & without & with & without & with & time (\%)\\", r"\midrule"]
+    ruled = False
+    for name in names:
+        if name not in cost:
+            continue
+        rule, ruled = documented_rule(name, ruled)
+        k, change = keys[name], round(100 * (cost[name]["ratio"] - 1))
+        cells = [num(k[c]) for c in ("missing_keys", "declared_keys", "loss", "loss_completed")]
+        cells += ["%.2f" % risk[name][c] for c in ("risk", "risk_completed")]
+        cells += ["%s%d" % ("+" if change > 0 else "$-$" if change else "", abs(change))]
+        out += rule + ["%s & %s\\\\" % (e3_label(name), " & ".join(cells))]
+    return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
 
 def table_oracle():
     """the insertion times in Oracle (e3ora.py): 3NF synthesis with its assertions enabled and disabled, and Repair, on the sets
     with meaningful FDs"""
     out = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
-           r"(a) & \multicolumn{2}{c}{schemata} &  & \multicolumn{3}{c}{time (s)}\\", r"\cmidrule(lr){2-3}\cmidrule(lr){5-7}",
+           r"(a) & \multicolumn{2}{c}{schemata} &  & \multicolumn{3}{c}{time (ms)}\\", r"\cmidrule(lr){2-3}\cmidrule(lr){5-7}",
            r"Data set & iC & \repair & assertions & iC on & iC off & \repair\\", r"\midrule"]
     for name in ORACLE:
         f = os.path.join(ROOT, "results", "e3ora_%s.jsonl" % name)
         r = {x["mode"]: x for x in (json.loads(l) for l in open(f, encoding="utf-8") if l.strip())}
         t = [r[m]["mean"] for m in ("3nf-a", "3nf-d", "repair")]
         cells = [num(r["3nf-a"]["tables"]), num(r["repair"]["tables"]), num(r["3nf-a"]["assertions"])]
-        cells += ["%.2f" % x if x < 10 else "%.1f" % x if x < 100 else num(round(x)) for x in t]
+        cells += [num(round(1000 * x)) for x in t]
         cells[-1] = r"\best{%s}" % cells[-1] if t[2] <= min(t) else cells[-1]
         out.append("%s & %s\\\\" % (e3_label(name), " & ".join(cells)))
     return "\n".join(out + [r"\bottomrule", r"\end{tabular}"])
@@ -685,7 +708,7 @@ if __name__ == "__main__":
                   ("table_summary.tex", table_summary(e4recs, *load_ops(), load_stored())),
                   ("table_weighted.tex", table_weighted(load_weighted(), drift=load_drift())),
                   ("table_weighted_full.tex", table_weighted(load_weighted(), ("repair", "drop"), drift=load_drift())),
-                  ("table_oracle.tex", table_oracle()), ("table_workload.tex", table_workload()),
+                  ("table_further.tex", table_further(e4recs)), ("table_oracle.tex", table_oracle()), ("table_workload.tex", table_workload()),
                   ("fig_teaser.tex", fig_teaser(*teaser) if all(teaser) else "")):
         open(os.path.join(ROOT, "results", fn), "w", encoding="utf-8", newline="\n").write(t + "\n")
         print("==", fn)

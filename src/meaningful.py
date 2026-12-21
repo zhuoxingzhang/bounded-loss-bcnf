@@ -285,7 +285,7 @@ def tex_documented():
     """the paper's table of documented FDs (the records kept by documented.py, |R|, |Sigma_a|, nu, losses of
     iCONF, classical 3NF synthesis, classical and greedy BCNF decomposition, the minimum over all lossless BCNF
     decompositions (the number of obstructions, classical_min.py), Repair and Drop; the least loss in
-    \\best, ours only where Repair or Drop attains it); dagger: unsound; results/table_documented.tex"""
+    \\best); dagger: unsound; results/table_documented.tex"""
     def cell(d):
         return "{:,}".format(d["loss"]) + ("" if d["sound"] is not False else r"$^{\dagger}$")
     def records(name):
@@ -303,7 +303,7 @@ def tex_documented():
         cells = [label, records(name), str(r["n"]), "{:,}".format(r["minimal_fds"]), "{:,}".format(r["nu"])] \
             + [cell(D[a]) for a in ("iconf", "3nf-classical", "bcnf-classical", "bcnf-greedy")] \
             + [str(r["obstructions"])] + [cell(D[a]) for a in ("repair", "drop")]
-        out.append(" & ".join(mark_best(cells, [4, 5, 6, 7, 8, 10, 11], ours=(10, 11))) + r"\\")   # the least loss
+        out.append(" & ".join(mark_best(cells, range(4, 12))) + r"\\")   # the least loss
     out += [r"\bottomrule", r"\end{tabular}"]
     t = "\n".join(out)
     open(os.path.join(ROOT, "results", "table_documented.tex"), "w", encoding="utf-8", newline="\n").write(t + "\n")

@@ -11,7 +11,8 @@ otherwise), labelled as in repair.py:
   gamma          the lightest enforceable subset of Gamma^+ found by the greedy (fallback)
   ascend-gamma   Ascend from the assembled design, or from the obstruction design of Gamma^+ in the fallback
   ascend-sigma   Ascend from the obstruction design of Sigma, unless the global Drop had run that ascent itself
-  drop           the global Drop within the remaining budget, including its own greedy and ascents
+  drop           the global Drop within the remaining budget, including its own greedy and ascents; its search ends
+                 without a solution of its own on these sets, so the design it returns comes from an ascent
   keys           the key-only design
 """
 import json, os, sys
@@ -24,7 +25,7 @@ COLS = [("gamma", "$\\Gamma^+$"), ("obstruction", "$\\mathcal{O}$"), ("greedy", 
         ("ascend-gamma", "\\ascend($\\Gamma^+$)"), ("ascend-sigma", "\\ascend($\\mathcal{O}$)"), ("drop", "\\drop")]
 STAGE = {"assembled": "$\\Gamma^+$", "gamma-fix": "$\\Gamma^+$", "obstruction": "$\\mathcal{O}$", "sigma-fix": "$\\mathcal{O}$",
          "gamma": "greedy", "ascend-gamma": "\\ascend($\\Gamma^+$)", "ascend-sigma": "\\ascend($\\mathcal{O}$)",
-         "drop": "\\drop", "keys": "key-only"}
+         "drop": "\\ascend\\ in \\drop", "keys": "key-only"}
 
 def analyse(names):
     out = []

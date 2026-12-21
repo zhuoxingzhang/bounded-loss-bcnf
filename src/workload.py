@@ -11,9 +11,9 @@ declared key of a design has an attribute with missing values). The designs:
 Every design has a table per schema with the distinct projection of the data and a UNIQUE constraint per declared key,
 and no other index.
 
-The workload has two selective lookups that use a few attributes, all templates of TPC-DS that read these four tables
-only and no other fact table, up to the choice between near duplicates (Q3, Q42, Q43, Q53, Q65, Q89, Q98 and the
-single-table Q28, with the qualification parameters of the specification), and the export of the sales of a month
+The workload has two selective lookups that use a few attributes, eight templates of TPC-DS that read these four tables
+only (Q3, Q42, Q43, Q53, Q65, Q89, Q98 and the single-table Q28, with the qualification parameters of the
+specification), and the export of the sales of a month
 with attributes of all four tables. Every query is written once, over the universal relation u. For each design, the
 reference u(a1, ..., ak) becomes the join of the fewest tables that reach the attributes a1, ..., ak from a table with
 a key of the required grain, where every further table is joined on one of its declared keys. Each step keeps exactly
