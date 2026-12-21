@@ -339,7 +339,7 @@ if __name__ == "__main__":
     e3recs, e4recs = load_e3(), load_e4()
     # the single-column variant of the paper: time and risk on the nine discovered and the three documented E3/E4
     # sets, legend in two rows, the names of the sets turned
-    t = fig_results(rows, e3recs, e4recs, loss_panel=False, width=r"\columnwidth", height=3.1, bar=1.5, gap=0.15, legend_cols=4, legend_y=1.16,
+    t = fig_results(rows, e3recs, e4recs, loss_panel=False, width=r"\columnwidth", height=4, bar=1.5, gap=0.15, legend_cols=4, legend_y=1.16,
                     vsep=15, ylabel_at=-0.1, shared_xticklabels=True, rotate=35)
     open(os.path.join(ROOT, "results", "fig_results.tex"), "w", encoding="utf-8", newline="\n").write(t + "\n")
     print(t)
